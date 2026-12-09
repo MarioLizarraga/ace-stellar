@@ -1,28 +1,42 @@
 const REPO_OWNER = 'MarioLizarraga'
 const REPO_NAME = 'ace-stellar'
 
-// Token is baked in at build time via VITE_GH_TOKEN env var.
-// Falls back to localStorage for local development.
-const BUILT_IN_TOKEN = import.meta.env.VITE_GH_TOKEN as string | undefined
+// SECURITY: never bake a token into the build. Vite copies every VITE_*
+// variable into the public JavaScript, where any visitor can read it.
+// The owner pastes a token on the Dashboard when they want to edit; it is
+// kept in sessionStorage only, so it is gone when the tab closes.
+const TOKEN_KEY = 'ace-stellar-gh-token'
+
+// Remove any token an older version of the site left in localStorage.
+try {
+  localStorage.removeItem(TOKEN_KEY)
+} catch {
+  // Storage unavailable (private mode, blocked): nothing to clean up.
+}
 
 function getToken(): string | null {
-  return BUILT_IN_TOKEN || localStorage.getItem('ace-stellar-gh-token') || null
+  try {
+    return sessionStorage.getItem(TOKEN_KEY) || null
+  } catch {
+    return null
+  }
 }
 
 export function isGitHubConfigured(): boolean {
   return !!getToken()
 }
 
+// Kept for callers; a token is never built into the site any more.
 export function hasBakedToken(): boolean {
-  return !!BUILT_IN_TOKEN
+  return false
 }
 
 export function setGitHubToken(token: string) {
-  localStorage.setItem('ace-stellar-gh-token', token)
+  sessionStorage.setItem(TOKEN_KEY, token)
 }
 
 export function clearGitHubToken() {
-  localStorage.removeItem('ace-stellar-gh-token')
+  sessionStorage.removeItem(TOKEN_KEY)
 }
 
 // UTF-8 safe base64 encoding/decoding (btoa/atob only handle Latin1)
