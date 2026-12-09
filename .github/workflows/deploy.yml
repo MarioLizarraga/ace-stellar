@@ -25,7 +25,9 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          # Keep in step with the Node/npm that writes package-lock.json;
+          # npm 10 (Node 22) and npm 11 (Node 24) resolve the lockfile differently.
+          node-version: 24
 
       # npm ci installs exactly what package-lock.json says.
       # --ignore-scripts stops preinstall/postinstall hooks from running.
