@@ -41,6 +41,14 @@ export function DashboardPage() {
 
   async function handleSaveToken() {
     if (!tokenInput.trim()) return
+    // Never take a token on a page that was not loaded over HTTPS: anyone on
+    // the network path could have altered the page to steal it.
+    if (!window.isSecureContext) {
+      setTokenInput('')
+      setStatusMsg('Invalid connection — open https://acestellar.com (HTTPS) before pasting a token')
+      setTimeout(() => setStatusMsg(null), 8000)
+      return
+    }
     setVerifying(true)
     setGitHubToken(tokenInput.trim())
     const valid = await verifyToken()
@@ -133,7 +141,7 @@ export function DashboardPage() {
               selectedId={selectedLocationId}
               onChange={setSelectedLocationId}
             />
-            {/* Only show GitHub connect UI when there's no baked-in token */}
+            {/* GitHub connect UI (a token is never built into the site) */}
             {!baked && (
               ghConfigured ? (
                 <button
@@ -167,19 +175,25 @@ export function DashboardPage() {
           </div>
         )}
 
-        {/* Token input — only for local dev when no baked token */}
+        {/* Token input — owner only. The token is kept for this tab only. */}
         {showTokenInput && !ghConfigured && !baked && (
           <div className="mb-6 bg-bg-surface/50 border border-border rounded-xl p-4 space-y-3">
-            <p className="text-sm text-text-primary">Connect your GitHub to save locations permanently.</p>
+            <p className="text-sm text-text-primary">Site owner: connect GitHub to save changes.</p>
             <p className="text-xs text-text-muted">
-              Create a <a href="https://github.com/settings/tokens/new?scopes=repo&description=Ace+Stellar" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Personal Access Token</a> with <code className="text-text-primary">repo</code> scope.
+              Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">fine-grained token</a>: repository access <code className="text-text-primary">Only select repositories → ace-stellar</code>, permission <code className="text-text-primary">Contents: Read and write</code>, nothing else, with an expiry. It is kept for this tab only and forgotten when the tab closes.
             </p>
+            {!window.isSecureContext && (
+              <p className="text-xs text-astro-red">
+                This page was not loaded over HTTPS, so a token cannot be entered here.
+              </p>
+            )}
             <div className="flex gap-2">
               <input
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
-                placeholder="ghp_xxxxxxxxxxxx"
+                placeholder="github_pat_xxxxxxxxxxxx"
                 type="password"
+                autoComplete="off"
                 className="flex-1 bg-bg-primary border border-border rounded-lg px-3 py-2 text-sm text-text-primary font-mono"
               />
               <button
